@@ -6,6 +6,9 @@ name: CI
 jobs:
   frontend:
     runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: ./frontend
     steps:
         
       - name: checkout code
@@ -20,19 +23,16 @@ jobs:
     # for frontend linter test
       - name: install dependencies
         run: npm i
-        working-directory: ./frontend
 
       - name: install linter for node
         run: npm run lint
-        working-directory: ./frontend
 
       - name: run tests for frontend
         run: npm test
-        working-directory: ./frontend
         
       - name: build frontend
         run: npm run build
-        working-directory: ./frontend
+
       - name : docker build and push
         uses: docker/build-push-action@v7
         with:
@@ -44,26 +44,31 @@ jobs:
     # for backend:
   backend:
     runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: ./backend
     steps:
       - name: checkout code
         uses: actions/checkout@v7
-      - name: setup-node
-        uses: actions/setup-node@v4
+      - name: setup-go
+        uses: actions/setup-go@v4
         with:
-          node-version: "20"
-          cache: npm
+          go-version: "1.19"
+          go-version-file: backend/go.mod
+          cache-dependency-path: backend/go.sum
+
+      - name: go formater
+        run: go fmt ./...
+
+      - name: go linter
+        run: go vet ./...
 
       - name: install dependencies for backend
-        run: npm i
-        working-directory: ./backend
-
-      - name: install linter for node
-        run: npm run lint
-        working-directory: ./backend
+        run: go mod tidy
 
       - name: run tests for backend
-        run: npm test
-        working-directory: ./backend
+        run: go test ./...
+
       - name : docker build and push
         uses: docker/build-push-action@v7
         with:
