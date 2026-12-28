@@ -29,9 +29,15 @@ jobs:
 
       - name: run tests for frontend
         run: npm test
-        
+
       - name: build frontend
         run: npm run build
+
+      - name: docker login
+        uses: docker/login-action@v2
+        with:
+          username: ${{vars.DOCKERHUB_USERNAME}}
+          password: ${{secrets.DOCKERHUB_PASSWORD}}
 
       - name : docker build and push
         uses: docker/build-push-action@v7
@@ -53,9 +59,12 @@ jobs:
       - name: setup-go
         uses: actions/setup-go@v4
         with:
-          go-version: "1.19"
+          cache: true
           go-version-file: backend/go.mod
           cache-dependency-path: backend/go.sum
+
+      - name: install dependencies for backend
+        run: go mod tidy
 
       - name: go formater
         run: go fmt ./...
@@ -63,11 +72,14 @@ jobs:
       - name: go linter
         run: go vet ./...
 
-      - name: install dependencies for backend
-        run: go mod tidy
-
       - name: run tests for backend
         run: go test ./...
+      
+      - name: docker login
+        uses: docker/login-action@v2
+        with:
+          username: ${{vars.DOCKERHUB_USERNAME}}
+          password: ${{secrets.DOCKERHUB_PASSWORD}}
 
       - name : docker build and push
         uses: docker/build-push-action@v7
